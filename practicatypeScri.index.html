@@ -1,0 +1,101 @@
+import React, { useMemo, useState } from "react";
+
+// Aplicación React + TypeScript sencilla para encontrar el número faltante
+// Copia este archivo en tu editor (por ejemplo, bloc de notas) y guárdalo como index.tsx
+
+export default function MissingNumberApp() {
+  const [n, setN] = useState<string>("8");
+  const [arrText, setArrText] = useState<string>("3,7,1,2,8,4,5"); // Falta el 6
+  const [error, setError] = useState<string>("");
+
+  // Convierte el texto ingresado en un arreglo de números
+  const numbers = useMemo(() => {
+    setError("");
+    const raw = arrText
+      .split(/[\n,\s]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const parsed: number[] = [];
+    for (const token of raw) {
+      const num = Number(token);
+      if (!Number.isFinite(num) || !Number.isInteger(num)) {
+        setError(`Valor inválido en el arreglo: "${token}"`);
+        return [];
+      }
+      parsed.push(num);
+    }
+    return parsed;
+  }, [arrText]);
+
+  // Calcula el número faltante usando la fórmula de Gauss
+  const result = useMemo(() => {
+    const N = Number(n);
+    if (!Number.isInteger(N) || N < 2) return null;
+    if (numbers.length !== N - 1) return null;
+
+    const seen = new Set<number>();
+    for (const x of numbers) {
+      if (x < 1 || x > N) {
+        setError(`Todos los valores deben estar en el rango 1..${N}`);
+        return null;
+      }
+      if (seen.has(x)) {
+        setError(`El arreglo contiene duplicados: ${x}`);
+        return null;
+      }
+      seen.add(x);
+    }
+
+    const sumaEsperada = (N * (N + 1)) / 2;
+    const sumaReal = numbers.reduce((a, b) => a + b, 0);
+    return sumaEsperada - sumaReal;
+  }, [n, numbers]);
+
+  return (
+    <div style={{ fontFamily: "Arial", maxWidth: 600, margin: "40px auto" }}>
+      <h1>Encontrar número faltante (1..N)</h1>
+      <p>Ingresa N y el arreglo con N-1 números únicos del 1 al N. La app te dirá cuál falta.</p>
+
+      <div style={{ margin: "16px 0" }}>
+        <label>
+          N: 
+          <input
+            type="number"
+            min={2}
+            value={n}
+            onChange={(e) => setN(e.target.value)}
+            style={{ marginLeft: 8 }}
+          />
+        </label>
+      </div>
+
+      <div style={{ margin: "16px 0" }}>
+        <label>
+          Arreglo: 
+          <input
+            type="text"
+            value={arrText}
+            onChange={(e) => setArrText(e.target.value)}
+            style={{ marginLeft: 8, width: "100%" }}
+            placeholder="3,7,1,2,8,4,5"
+          />
+        </label>
+      </div>
+
+      {error && <div style={{ color: "red" }}>{error}</div>}
+
+      <h2>Resultado:</h2>
+      <p style={{ fontSize: "24px", fontWeight: "bold" }}>{result === null ? "—" : result}</p>
+
+      <pre style={{ background: "#f4f4f4", padding: "8px", marginTop: "20px" }}>
+{`function encontrarFaltante(arr: number[], n: number): number {
+  const sumaEsperada = (n * (n + 1)) / 2;
+  const sumaReal = arr.reduce((acc, num) => acc + num, 0);
+  return sumaEsperada - sumaReal;
+}`}
+      </pre>
+    </div>
+  );
+}
+
